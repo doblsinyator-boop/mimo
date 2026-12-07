@@ -1,1 +1,25 @@
-
+name: build-shell
+on:
+  workflow_dispatch:
+  push:
+    paths: ['*.java', '.github/workflows/build-shell.yml']
+jobs:
+  dex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile classes.dex
+        run: |
+          JAR=$(ls -d $ANDROID_HOME/platforms/android-*/android.jar | sort -V | tail -1)
+          D8=$(ls $ANDROID_HOME/build-tools/*/d8 | sort -V | tail -1)
+          mkdir -p out dist
+          javac -encoding UTF-8 -source 8 -target 8 -cp "$JAR" -d out Main.java KeepAlive.java
+          "$D8" --release --min-api 24 --lib "$JAR" --output dist $(find out -name '*.class')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classes-dex
+          path: dist/classes.dex
